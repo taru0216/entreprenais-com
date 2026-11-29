@@ -1,0 +1,6 @@
+# Security contact for entreprenais.com (RFC 9116).
+# The site publishes no security mailbox; report via the contact form.
+Contact: https://entreprenais.com/#contact
+Expires: 2027-11-01T00:00:00.000Z
+Preferred-Languages: ja, en
+Canonical: https://entreprenais.com/.well-known/security.txt

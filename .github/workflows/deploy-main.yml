@@ -87,6 +87,9 @@ jobs:
             -o -name "*.png" -o -name "*.webmanifest" -o -name "_headers" \) \
             -not -name "redirect-cloud.html" \
             -exec cp {} _site/ \;
+          # RFC 9116 security.txt. Dot-directories are not matched by the globs
+          # above; upload-pages-artifact keeps .well-known (excludes only .git/.github).
+          cp -r .well-known _site/
           # Root directories (static content) — vertical/ added for #274, agents/ added for /agents/ product page,
           # products/ added for /products/ product pages (#407: green-ai-staff 404 — was silently
           # dropped because this list was not updated when products/ was introduced in #405/#406).
@@ -139,6 +142,9 @@ jobs:
             mkdir -p "_site/sites/$name"
             cp -r "$site"/* "_site/sites/$name/" 2>/dev/null || true
           done
+
+      - name: Check security.txt (RFC 9116)
+        run: sh scripts/check-security-txt.sh _site/.well-known/security.txt
 
       - uses: actions/upload-pages-artifact@v3
         with:
