@@ -1,3 +1,10 @@
+# NOTE: This file is NOT applied on GitHub Pages (entreprenais.com is served by
+# Pages via .github/workflows/deploy-main.yml). Pages ignores `_headers`, so the
+# headers below are absent from live responses (verified 2026-11-30: no HSTS, CSP,
+# X-Frame-Options). It only documents the intended policy until the site moves
+# behind a proxy that honours it (Cloudflare / Caddy). Decision pending: FC,
+# taru0216/entreprenais#12968 item 3. Do not rely on it for security.
+
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff

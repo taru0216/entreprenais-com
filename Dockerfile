@@ -12,6 +12,7 @@ COPY Caddyfile /etc/caddy/Caddyfile
 COPY index.html /srv/index.html
 COPY style.css /srv/style.css
 COPY main.js /srv/main.js
+COPY .well-known/ /srv/.well-known/
 COPY img/ /srv/img/
 COPY privacy/ /srv/privacy/
 COPY terms/ /srv/terms/
