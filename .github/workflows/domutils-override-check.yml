@@ -1,0 +1,80 @@
+name: domutils override check (temporary)
+
+# 一時の確認用。domutils を 4.1.0 に上げた時に、build の出力が今と同じかを比べる。
+# 確認が済んだら、この file を消す（main には入れない）。
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/domutils-override-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: sites/banwaen-ikebukuro
+            base: /sites/banwaen-ikebukuro
+            name: banwaen
+          - dir: sites/taruishi-burger
+            base: /sites/taruishi-burger
+            name: burger
+          - dir: cloud-src
+            base: /
+            name: cloud
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: baseline（今の lock）で build
+        working-directory: ${{ matrix.dir }}
+        env:
+          ASTRO_BASE: ${{ matrix.base }}
+        run: |
+          npm ci
+          npm ls domutils || true
+          npm run build
+          mv dist /tmp/dist-base
+
+      - name: candidate（override domutils 4.1.0）で build
+        working-directory: ${{ matrix.dir }}
+        env:
+          ASTRO_BASE: ${{ matrix.base }}
+        run: |
+          npm pkg set overrides.domutils=4.1.0
+          npm install --package-lock-only
+          rm -rf node_modules
+          npm ci
+          npm ls domutils || true
+          npm run build
+          mv dist /tmp/dist-cand
+
+      - name: 出力の比較
+        working-directory: ${{ matrix.dir }}
+        run: |
+          {
+            echo "## ${{ matrix.name }}: baseline と candidate の dist の比較"
+            echo '```'
+            echo "files base=$(find /tmp/dist-base -type f | wc -l) cand=$(find /tmp/dist-cand -type f | wc -l)"
+            if diff -rq /tmp/dist-base /tmp/dist-cand > /tmp/dist.diff; then echo "diff: 同一（差 0 件）"; else echo "diff: 差あり $(wc -l < /tmp/dist.diff) 件"; head -30 /tmp/dist.diff; fi
+            echo '--- npm ls domutils（candidate）'
+            npm ls domutils 2>&1 | head -12
+            echo '--- npm audit（domutils の advisory）'
+            npm audit --json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); v=d.get('vulnerabilities',{}); print('domutils:', 'あり' if 'domutils' in v else 'なし', '/ 全体', d.get('metadata',{}).get('vulnerabilities',{}))" || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: lock と package.json を保存
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-${{ matrix.name }}
+          path: |
+            ${{ matrix.dir }}/package.json
+            ${{ matrix.dir }}/package-lock.json
